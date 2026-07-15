@@ -14,11 +14,12 @@
 	},
 	"homepage": "https://github.com/donnybeelo/gnome-extensions-wifi-qr-scan#readme",
 	"devDependencies": {
+		"@girs/gjs": "^4.0.0-beta.36",
+		"@girs/gnome-shell": "^48.0.4",
+		"@girs/gst-1.0": "^4.1.0",
 		"typescript": "^5.9.2"
 	},
 	"dependencies": {
-		"@girs/gjs": "^4.0.0-beta.36",
-		"@girs/gnome-shell": "^48.0.4",
 		"jsqr": "^1.4.0"
 	}
 }

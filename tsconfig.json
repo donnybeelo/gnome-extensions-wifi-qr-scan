@@ -9,12 +9,14 @@
     "target": "ES2022",
     "lib": [
       "ES2022"
-    ]
+    ],
+    "esModuleInterop": true
   },
   "include": [
     "ambient.d.ts"
   ],
   "files": [
-    "extension.ts"
+    "extension.ts",
+    "helper.ts"
   ]
 }

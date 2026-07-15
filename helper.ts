@@ -5,11 +5,13 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import Gst from "gi://Gst";
-import jsQR from "jsqr";
+import jsQRImport from "jsqr";
+import System from "system";
 
-const System = (globalThis as any).imports.system;
+// jsqr's .d.ts claims a default export but its CJS module.exports IS the function
+const jsQR = jsQRImport as unknown as typeof jsQRImport.default;
 
-Gst.init(null);
+Gst.init([]);
 
 // keep in sync with FRAME_W/FRAME_H in extension.ts
 const WIDTH = 640;
@@ -26,7 +28,6 @@ const pipeline = Gst.parse_launch(
 );
 const sink: any = (pipeline as any).get_by_name("sink");
 const loop = GLib.MainLoop.new(null, false);
-let found = false;
 
 pipeline.get_bus()!.add_watch(GLib.PRIORITY_DEFAULT, (_bus, msg) => {
 	if (msg.type === Gst.MessageType.ERROR) loop.quit();
@@ -53,7 +54,6 @@ GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
 	buffer.unmap(map);
 	if (code?.data) {
 		printerr("QR\t" + code.data);
-		found = true;
 		loop.quit();
 		return GLib.SOURCE_REMOVE;
 	}
@@ -67,4 +67,4 @@ GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 60, () => {
 
 loop.run();
 pipeline.set_state(Gst.State.NULL);
-System.exit(found ? 0 : 1);
+System.exit(0);

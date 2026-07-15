@@ -5,11 +5,12 @@
     "": {
       "name": "wifi-qr-scan",
       "dependencies": {
-        "@girs/gjs": "^4.0.0-beta.36",
-        "@girs/gnome-shell": "^48.0.4",
         "jsqr": "^1.4.0",
       },
       "devDependencies": {
+        "@girs/gjs": "^4.0.0-beta.36",
+        "@girs/gnome-shell": "^48.0.4",
+        "@girs/gst-1.0": "^4.1.0",
         "typescript": "^5.9.2",
       },
     },
@@ -66,6 +67,8 @@
     "@girs/graphene-1.0": ["@girs/graphene-1.0@1.0.0-4.0.0-beta.37", "", { "dependencies": { "@girs/gjs": "4.0.0-beta.37", "@girs/glib-2.0": "2.86.0-4.0.0-beta.37", "@girs/gobject-2.0": "2.86.0-4.0.0-beta.37" } }, "sha512-HVUsWooW82gaK6icqa7r4TtEtbyKTiCk99tjBaTDdFgizVljuaTY1QmTjtzHyxCx7vqGh2YtloIGtrZMkvjtCw=="],
 
     "@girs/gsk-4.0": ["@girs/gsk-4.0@4.0.0-4.0.0-beta.37", "", { "dependencies": { "@girs/cairo-1.0": "1.0.0-4.0.0-beta.37", "@girs/freetype2-2.0": "2.0.0-4.0.0-beta.37", "@girs/gdk-4.0": "4.0.0-4.0.0-beta.37", "@girs/gdkpixbuf-2.0": "2.0.0-4.0.0-beta.37", "@girs/gio-2.0": "2.86.0-4.0.0-beta.37", "@girs/gjs": "4.0.0-beta.37", "@girs/glib-2.0": "2.86.0-4.0.0-beta.37", "@girs/gmodule-2.0": "2.0.0-4.0.0-beta.37", "@girs/gobject-2.0": "2.86.0-4.0.0-beta.37", "@girs/graphene-1.0": "1.0.0-4.0.0-beta.37", "@girs/harfbuzz-0.0": "11.5.0-4.0.0-beta.37", "@girs/pango-1.0": "1.57.0-4.0.0-beta.37", "@girs/pangocairo-1.0": "1.0.0-4.0.0-beta.37" } }, "sha512-fzyM63F/eHSvVk2lmFM/EF4v49lquBbITum5gmGtoDPg0JAoS1OjW4tlRjzn77seDaaJAs8NpdlraVrndXHw4g=="],
+
+    "@girs/gst-1.0": ["@girs/gst-1.0@4.1.0", "", { "dependencies": { "@girs/gjs": "^4.1.0", "@girs/glib-2.0": "^4.1.0", "@girs/gmodule-2.0": "^4.1.0", "@girs/gobject-2.0": "^4.1.0" } }, "sha512-aFJvILtIJLkJug3p4dIYQR+D3CDHT2cjLGCwwM47OAH5HP5jPOVTvDpgKrJJRckf4EohxMklkFgL0bYuTV+LrA=="],
 
     "@girs/gtk-4.0": ["@girs/gtk-4.0@4.19.1-4.0.0-beta.36", "", { "dependencies": { "@girs/cairo-1.0": "1.0.0-4.0.0-beta.36", "@girs/freetype2-2.0": "2.0.0-4.0.0-beta.36", "@girs/gdk-4.0": "4.0.0-4.0.0-beta.36", "@girs/gdkpixbuf-2.0": "2.0.0-4.0.0-beta.36", "@girs/gio-2.0": "2.84.4-4.0.0-beta.36", "@girs/gjs": "4.0.0-beta.36", "@girs/glib-2.0": "2.84.4-4.0.0-beta.36", "@girs/gmodule-2.0": "2.0.0-4.0.0-beta.36", "@girs/gobject-2.0": "2.84.4-4.0.0-beta.36", "@girs/graphene-1.0": "1.0.0-4.0.0-beta.36", "@girs/gsk-4.0": "4.0.0-4.0.0-beta.36", "@girs/harfbuzz-0.0": "10.4.0-4.0.0-beta.36", "@girs/pango-1.0": "1.56.4-4.0.0-beta.36", "@girs/pangocairo-1.0": "1.0.0-4.0.0-beta.36" } }, "sha512-9mPC8u7JZh3SzI0VMIVtS+v/j0n8tNIdcwCvbAeugXgNWzFA1//B7X8ypsFodAeRZe6gL1mXePUeH9S05yphAQ=="],
 
