@@ -49,6 +49,7 @@ export default class WifiQrScanExtension extends Extension {
 	_retryId: number | null = null;
 	_toggleMenu: any = null;
 	_menuSignal: number | null = null;
+	_itemSignal: number | null = null;
 
 	override enable(): void {
 		if (!this._addItem()) {
@@ -69,6 +70,10 @@ export default class WifiQrScanExtension extends Extension {
 			this._toggleMenu.disconnect(this._menuSignal);
 		this._toggleMenu = null;
 		this._menuSignal = null;
+		if (this._item && this._itemSignal)
+			this._item.menu.disconnect(this._itemSignal);
+		this._itemSignal = null;
+		this._preview?.destroy();
 		this._item?.destroy();
 		this._item = null;
 		this._preview = null;
@@ -96,7 +101,7 @@ export default class WifiQrScanExtension extends Extension {
 		this._item.menu.addMenuItem(row);
 
 		// expanding the row starts the scan, collapsing cancels it
-		this._item.menu.connect(
+		this._itemSignal = this._item.menu.connect(
 			"open-state-changed",
 			(_menu: unknown, open: boolean) => {
 				if (open) this._scan();
@@ -234,8 +239,7 @@ export default class WifiQrScanExtension extends Extension {
 		}
 		const ssid = f["S"]!;
 		const args = ["nmcli", "device", "wifi", "connect", ssid];
-		// ponytail: password passes via argv, briefly visible in /proc; use
-		// NM's D-Bus AddAndActivateConnection if that ever matters
+
 		if (f["P"]) args.push("password", f["P"]);
 		if (f["H"] === "true") args.push("hidden", "yes");
 		const proc = Gio.Subprocess.new(args, Gio.SubprocessFlags.STDERR_PIPE);
