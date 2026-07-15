@@ -1,0 +1,24 @@
+{
+	"name": "wifi-qr-scan",
+	"version": "1.0.0",
+	"description": "A GNOME Shell extension that adds a Scan QR Code item to the Wi-Fi quick settings menu.",
+	"type": "module",
+	"private": false,
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/donnybeelo/gnome-extensions-wifi-qr-scan.git"
+	},
+	"author": "Daniel Elia <d.elia@outlook.com>",
+	"bugs": {
+		"url": "https://github.com/donnybeelo/gnome-extensions-wifi-qr-scan/issues"
+	},
+	"homepage": "https://github.com/donnybeelo/gnome-extensions-wifi-qr-scan#readme",
+	"devDependencies": {
+		"typescript": "^5.9.2"
+	},
+	"dependencies": {
+		"@girs/gjs": "^4.0.0-beta.36",
+		"@girs/gnome-shell": "^48.0.4",
+		"jsqr": "^1.4.0"
+	}
+}

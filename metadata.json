@@ -1,0 +1,8 @@
+{
+    "uuid": "wifi-qr-scan@donnybeelo.github.com",
+    "name": "Wi-Fi QR Scan",
+    "description": "Adds a Scan QR Code item to the Wi-Fi quick settings menu. Scans a Wi-Fi QR code with the webcam and connects via NetworkManager. No extra packages required.",
+    "shell-version": [ "45", "46", "47", "48", "49", "50" ],
+    "version": 999,
+    "url": "https://github.com/donnybeelo/gnome-extensions-wifi-qr-scan"
+}
