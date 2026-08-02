@@ -1,3 +1,5 @@
+#!@GJS@ -m
+
 // Scans the webcam for a QR code.
 // stdout: raw RGBA 640x480 frames, back to back (caller paints its own preview)
 // stderr: "QR\t<data>" line once a code is decoded
@@ -35,8 +37,8 @@ function main(): void {
 			"zbar ! videoflip method=horizontal-flip ! " +
 			"videoconvert ! video/x-raw,format=RGBA ! " +
 			"appsink name=sink max-buffers=1 drop=true",
-	);
-	const sink: any = (pipeline as any).get_by_name("sink");
+	) as Gst.Bin;
+	const sink = pipeline.get_by_name("sink")!;
 	const loop = GLib.MainLoop.new(null, false);
 
 	pipeline.get_bus()!.add_watch(GLib.PRIORITY_DEFAULT, (_bus, msg) => {
@@ -55,9 +57,11 @@ function main(): void {
 
 	// poll from the main thread; emit-signals would call us from the streaming thread
 	GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
-		const sample = sink.emit("try-pull-sample", 0);
+		// emit() is typed void; try-pull-sample returns a sample
+		const sample = sink.emit("try-pull-sample", 0) as unknown as Gst.Sample | null;
 		if (!sample) return GLib.SOURCE_CONTINUE;
 		const buffer = sample.get_buffer();
+		if (!buffer) return GLib.SOURCE_CONTINUE;
 		const [ok, map] = buffer.map(Gst.MapFlags.READ);
 		if (!ok) return GLib.SOURCE_CONTINUE;
 		try {

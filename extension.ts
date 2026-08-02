@@ -18,6 +18,9 @@ const FRAME_BYTES = FRAME_W * FRAME_H * 4;
 // St.ImageContent.set_bytes gained a Cogl context argument in GNOME 50
 const SHELL_MAJOR = parseInt(Config.PACKAGE_VERSION, 10);
 
+// the Wi-Fi toggle and its menu are private shell internals, absent from @girs
+type WirelessToggle = { menu: PopupMenu.PopupMenu };
+
 // Parses "WIFI:T:WPA;S:MyNet;P:secret;;" into {T, S, P, H}, honoring \-escapes
 function parseWifiQr(str: string): Record<string, string> | null {
 	if (!str.toUpperCase().startsWith("WIFI:")) return null;
@@ -31,11 +34,11 @@ export default class WifiQrScanExtension extends Extension {
 	_item: PopupMenu.PopupSubMenuMenuItem | null = null;
 	_preview: Clutter.Actor | null = null;
 	_status: St.Label | null = null;
-	_image: any = null; // St.ImageContent
+	_image: St.ImageContent | null = null;
 	_proc: Gio.Subprocess | null = null;
 	_cancel: Gio.Cancellable | null = null;
 	_retryId: number | null = null;
-	_toggleMenu: any = null;
+	_toggleMenu: PopupMenu.PopupMenu | null = null;
 	_menuSignal: number | null = null;
 	_itemSignal: number | null = null;
 
@@ -72,12 +75,16 @@ export default class WifiQrScanExtension extends Extension {
 
 	_addItem(): boolean {
 		// private shell internals, no public API to reach the Wi-Fi toggle menu
-		const toggle = (Main.panel.statusArea as any).quickSettings?._network
-			?._wirelessToggle;
+		const toggle: WirelessToggle | undefined = (
+			Main.panel.statusArea.quickSettings as any
+		)._network?._wirelessToggle;
 		if (!toggle) return false;
 
 		this._item = new PopupMenu.PopupSubMenuMenuItem(this.gettext("Scan QR Code"), false);
-		this._image = St.ImageContent.new_with_preferred_size(FRAME_W, FRAME_H);
+		this._image = St.ImageContent.new_with_preferred_size(
+			FRAME_W,
+			FRAME_H,
+		) as St.ImageContent;
 		this._preview = new Clutter.Actor({
 			width: 280,
 			height: 210,
@@ -178,10 +185,10 @@ export default class WifiQrScanExtension extends Extension {
 
 	_paint(frame: Uint8Array): void {
 		if (SHELL_MAJOR >= 50) {
-			const ctx = (global.stage as any).context
+			const ctx = global.stage.context
 				.get_backend()
 				.get_cogl_context();
-			this._image.set_bytes(
+			this._image!.set_bytes(
 				ctx,
 				frame,
 				Cogl.PixelFormat.RGBA_8888,
@@ -191,7 +198,8 @@ export default class WifiQrScanExtension extends Extension {
 			);
 		} else {
 			// 45–49: inherited Clutter.Image API, no context argument
-			this._image.set_data(
+			// 45–49 signature, absent from the @girs typings
+			(this._image as any).set_data(
 				frame,
 				Cogl.PixelFormat.RGBA_8888,
 				FRAME_W,
@@ -226,7 +234,7 @@ export default class WifiQrScanExtension extends Extension {
 			if (line.startsWith("QR\t")) {
 				const data = line.slice(3);
 				this._item?.menu.close();
-				(Main.panel as any).closeQuickSettings?.();
+				Main.panel.closeQuickSettings();
 				this._connect(data);
 				return;
 			}
