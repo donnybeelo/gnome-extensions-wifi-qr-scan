@@ -2,8 +2,10 @@ import Clutter from "gi://Clutter";
 import Cogl from "gi://Cogl";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
+import NM from "gi://NM";
 import St from "gi://St";
 
+import * as Config from "resource:///org/gnome/shell/misc/config.js";
 import { Extension } from "resource:///org/gnome/shell/extensions/extension.js";
 import * as Main from "resource:///org/gnome/shell/ui/main.js";
 import * as PopupMenu from "resource:///org/gnome/shell/ui/popupMenu.js";
@@ -13,30 +15,15 @@ const FRAME_W = 640;
 const FRAME_H = 480;
 const FRAME_BYTES = FRAME_W * FRAME_H * 4;
 
+// St.ImageContent.set_bytes gained a Cogl context argument in GNOME 50
+const SHELL_MAJOR = parseInt(Config.PACKAGE_VERSION, 10);
+
 // Parses "WIFI:T:WPA;S:MyNet;P:secret;;" into {T, S, P, H}, honoring \-escapes
 function parseWifiQr(str: string): Record<string, string> | null {
 	if (!str.toUpperCase().startsWith("WIFI:")) return null;
 	const fields: Record<string, string> = {};
-	let key = "",
-		val = "",
-		inVal = false;
-	for (let i = 5; i < str.length; i++) {
-		const c = str[i];
-		if (c === "\\") {
-			val += str[++i] ?? "";
-		} else if (!inVal && c === ":") {
-			inVal = true;
-		} else if (c === ";") {
-			if (key) fields[key] = val;
-			key = "";
-			val = "";
-			inVal = false;
-		} else if (inVal) {
-			val += c;
-		} else {
-			key += c;
-		}
-	}
+	for (const [, k, v] of str.slice(5).matchAll(/([A-Za-z]+):((?:\\.|[^;])*);/g))
+		fields[k!] = v!.replace(/\\(.)/g, "$1");
 	return fields["S"] ? fields : null;
 }
 
@@ -89,7 +76,7 @@ export default class WifiQrScanExtension extends Extension {
 			?._wirelessToggle;
 		if (!toggle) return false;
 
-		this._item = new PopupMenu.PopupSubMenuMenuItem("Scan QR Code", false);
+		this._item = new PopupMenu.PopupSubMenuMenuItem(this.gettext("Scan QR Code"), false);
 		this._image = St.ImageContent.new_with_preferred_size(FRAME_W, FRAME_H);
 		this._preview = new Clutter.Actor({
 			width: 280,
@@ -110,19 +97,17 @@ export default class WifiQrScanExtension extends Extension {
 		// expanding the row starts the scan, collapsing cancels it
 		this._itemSignal = this._item.menu.connect(
 			"open-state-changed",
-			(_menu: unknown, open: boolean) => {
+			(_menu: unknown, open: boolean): undefined => {
 				if (open) this._scan();
 				else this._stop();
-				return undefined;
 			},
 		);
 		// collapse (and stop) when quick settings itself closes
 		this._toggleMenu = toggle.menu;
 		this._menuSignal = toggle.menu.connect(
 			"open-state-changed",
-			(_menu: unknown, open: boolean) => {
+			(_menu: unknown, open: boolean): undefined => {
 				if (!open) this._item?.menu.close();
-				return undefined;
 			},
 		);
 		toggle.menu.addMenuItem(this._item);
@@ -140,7 +125,10 @@ export default class WifiQrScanExtension extends Extension {
 				Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
 			);
 		} catch {
-			Main.notifyError("Wi-Fi QR Scan", "Failed to start QR scanner");
+			Main.notifyError(
+				this.metadata.name,
+				this.gettext("Failed to start QR scanner"),
+			);
 			return;
 		}
 		this._proc = proc;
@@ -189,12 +177,11 @@ export default class WifiQrScanExtension extends Extension {
 	}
 
 	_paint(frame: Uint8Array): void {
-		try {
-			// GNOME 50+: St.ImageContent.set_bytes needs the Cogl context
-			const ctx = (globalThis as any).global.stage.context
+		if (SHELL_MAJOR >= 50) {
+			const ctx = (global.stage as any).context
 				.get_backend()
 				.get_cogl_context();
-			this._image?.set_bytes(
+			this._image.set_bytes(
 				ctx,
 				frame,
 				Cogl.PixelFormat.RGBA_8888,
@@ -202,9 +189,9 @@ export default class WifiQrScanExtension extends Extension {
 				FRAME_H,
 				FRAME_W * 4,
 			);
-		} catch {
+		} else {
 			// 45–49: inherited Clutter.Image API, no context argument
-			this._image?.set_data(
+			this._image.set_data(
 				frame,
 				Cogl.PixelFormat.RGBA_8888,
 				FRAME_W,
@@ -247,34 +234,79 @@ export default class WifiQrScanExtension extends Extension {
 		});
 	}
 
+	// NetworkManager over its own API — never nmcli, whose argv (and so the
+	// Wi-Fi password) is readable by every local process via /proc
 	_connect(data: string): void {
 		const f = parseWifiQr(data);
 		if (!f) {
-			Main.notifyError("Wi-Fi QR Scan", "Not a Wi-Fi QR code");
+			Main.notifyError(this.metadata.name, this.gettext("Not a Wi-Fi QR code"));
 			return;
 		}
-		const ssid = f["S"]!;
-		const args = ["nmcli", "device", "wifi", "connect", ssid];
-
-		if (f["P"]) args.push("password", f["P"]);
-		if (f["H"] === "true") args.push("hidden", "yes");
-		const proc = Gio.Subprocess.new(args, Gio.SubprocessFlags.STDERR_PIPE);
-		proc.communicate_utf8_async(null, null, (p, res) => {
-			let err = "";
+		NM.Client.new_async(null, (_o, res) => {
+			let client: NM.Client;
 			try {
-				[, , err] = p!.communicate_utf8_finish(res) as unknown as [
-					boolean,
-					string,
-					string,
-				];
-			} catch {}
-			if (p!.get_successful())
-				Main.notify("Wi-Fi QR Scan", `Connected to ${ssid}`);
-			else
+				client = NM.Client.new_finish(res);
+			} catch (e) {
+				Main.notifyError(this.metadata.name, (e as Error).message);
+				return;
+			}
+			const device = client
+				.get_devices()
+				.find((d) => d instanceof NM.DeviceWifi);
+			if (!device) {
 				Main.notifyError(
-					"Wi-Fi QR Scan",
-					err.trim() || `Failed to connect to ${ssid}`,
+					this.metadata.name,
+					this.gettext("No Wi-Fi device available"),
 				);
+				return;
+			}
+			client.add_and_activate_connection_async(
+				this._profile(f),
+				device,
+				null,
+				null,
+				(c, r) => {
+					try {
+						c!.add_and_activate_connection_finish(r);
+					} catch (e) {
+						Main.notifyError(this.metadata.name, (e as Error).message);
+						return;
+					}
+					Main.notify(
+						this.metadata.name,
+						this.gettext("Connecting to %s").format(f["S"]!),
+					);
+				},
+			);
 		});
+	}
+
+	_profile(f: Record<string, string>): NM.SimpleConnection {
+		const ssid = f["S"]!;
+		const password = f["P"] ?? "";
+		const type = (f["T"] ?? "").toUpperCase();
+
+		const conn = new NM.SimpleConnection();
+		conn.add_setting(
+			new NM.SettingConnection({
+				id: ssid,
+				uuid: NM.utils_uuid_generate(),
+				type: "802-11-wireless",
+			}),
+		);
+		conn.add_setting(
+			new NM.SettingWireless({
+				ssid: new GLib.Bytes(new TextEncoder().encode(ssid)),
+				hidden: f["H"] === "true",
+			}),
+		);
+		if (password)
+			conn.add_setting(
+				new NM.SettingWirelessSecurity({
+					keyMgmt: type === "SAE" ? "sae" : "wpa-psk",
+					psk: password,
+				}),
+			);
+		return conn;
 	}
 }

@@ -31,7 +31,9 @@ function main(): void {
 	const pipeline = Gst.parse_launch(
 		`${source} ! videoconvert ! videoscale ! ` +
 			`video/x-raw,format=I420,width=${WIDTH},height=${HEIGHT} ! ` +
-			"zbar ! videoconvert ! video/x-raw,format=RGBA ! " +
+			// mirrored after zbar: self-view aiming, decoding sees the real image
+			"zbar ! videoflip method=horizontal-flip ! " +
+			"videoconvert ! video/x-raw,format=RGBA ! " +
 			"appsink name=sink max-buffers=1 drop=true",
 	);
 	const sink: any = (pipeline as any).get_by_name("sink");
