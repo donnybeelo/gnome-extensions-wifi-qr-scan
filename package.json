@@ -18,8 +18,5 @@
 		"@girs/gnome-shell": "^48.0.4",
 		"@girs/gst-1.0": "^4.1.0",
 		"typescript": "^5.9.2"
-	},
-	"dependencies": {
-		"jsqr": "^1.4.0"
 	}
 }

@@ -10,8 +10,6 @@ node_modules: package.json
 
 dist/extension.js: node_modules extension.ts helper.ts
 	bunx tsc
-	rm -f dist/helper.js
-	bun build helper.ts --external 'gi://*' --external system --outfile dist/qr-helper.js
 
 $(NAME).zip: dist/extension.js
 	@cp metadata.json dist/

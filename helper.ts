@@ -5,11 +5,7 @@
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import Gst from "gi://Gst";
-import jsQRImport from "jsqr";
 import System from "system";
-
-// jsqr's .d.ts claims a default export but its CJS module.exports IS the function
-const jsQR = jsQRImport as unknown as typeof jsQRImport.default;
 
 // keep in sync with FRAME_W/FRAME_H in extension.ts
 const WIDTH = 640;
@@ -18,12 +14,24 @@ const HEIGHT = 480;
 function main(): void {
 	Gst.init([]);
 
+	// gst-plugins-bad is a Recommends on most desktops, not a hard dependency
+	if (!Gst.ElementFactory.find("zbar")) {
+		printerr(
+			"ERR\tQR scanning needs the GStreamer zbar plugin. Install " +
+				"gstreamer1.0-plugins-bad (Debian/Ubuntu) or " +
+				"gstreamer1-plugins-bad-free (Fedora).",
+		);
+		System.exit(0);
+	}
+
 	const stdout = new Gio.UnixOutputStream({ fd: 1, close_fd: false });
 
 	const source: string = System.programArgs[0] ?? "v4l2src";
+	// zbar (gst-plugins-bad) does the decoding and posts the result on the bus
 	const pipeline = Gst.parse_launch(
 		`${source} ! videoconvert ! videoscale ! ` +
-			`video/x-raw,format=RGBA,width=${WIDTH},height=${HEIGHT} ! ` +
+			`video/x-raw,format=I420,width=${WIDTH},height=${HEIGHT} ! ` +
+			"zbar ! videoconvert ! video/x-raw,format=RGBA ! " +
 			"appsink name=sink max-buffers=1 drop=true",
 	);
 	const sink: any = (pipeline as any).get_by_name("sink");
@@ -31,6 +39,13 @@ function main(): void {
 
 	pipeline.get_bus()!.add_watch(GLib.PRIORITY_DEFAULT, (_bus, msg) => {
 		if (msg.type === Gst.MessageType.ERROR) loop.quit();
+		if (msg.type === Gst.MessageType.ELEMENT) {
+			const s = msg.get_structure();
+			if (s?.get_name() === "barcode") {
+				printerr("QR\t" + s.get_string("symbol"));
+				loop.quit();
+			}
+		}
 		return true;
 	});
 
@@ -50,13 +65,7 @@ function main(): void {
 			loop.quit(); // reader hung up — cancelled
 			return GLib.SOURCE_REMOVE;
 		}
-		const code = jsQR(new Uint8ClampedArray(map.data), WIDTH, HEIGHT);
 		buffer.unmap(map);
-		if (code?.data) {
-			printerr("QR\t" + code.data);
-			loop.quit();
-			return GLib.SOURCE_REMOVE;
-		}
 		return GLib.SOURCE_CONTINUE;
 	});
 

@@ -43,6 +43,7 @@ function parseWifiQr(str: string): Record<string, string> | null {
 export default class WifiQrScanExtension extends Extension {
 	_item: PopupMenu.PopupSubMenuMenuItem | null = null;
 	_preview: Clutter.Actor | null = null;
+	_status: St.Label | null = null;
 	_image: any = null; // St.ImageContent
 	_proc: Gio.Subprocess | null = null;
 	_cancel: Gio.Cancellable | null = null;
@@ -73,10 +74,12 @@ export default class WifiQrScanExtension extends Extension {
 		if (this._item && this._itemSignal)
 			this._item.menu.disconnect(this._itemSignal);
 		this._itemSignal = null;
+		this._status?.destroy();
 		this._preview?.destroy();
 		this._item?.destroy();
 		this._item = null;
 		this._preview = null;
+		this._status = null;
 		this._image = null;
 	}
 
@@ -96,8 +99,12 @@ export default class WifiQrScanExtension extends Extension {
 			contentGravity: Clutter.ContentGravity.RESIZE_ASPECT,
 			content: this._image,
 		});
+		// shown in place of the preview when the helper can't scan
+		this._status = new St.Label({ visible: false });
+		this._status.clutterText.lineWrap = true;
 		const row = new PopupMenu.PopupBaseMenuItem({ reactive: false });
 		row.add_child(this._preview);
+		row.add_child(this._status);
 		this._item.menu.addMenuItem(row);
 
 		// expanding the row starts the scan, collapsing cancels it
@@ -124,10 +131,12 @@ export default class WifiQrScanExtension extends Extension {
 
 	_scan(): void {
 		if (this._proc) return;
+		this._status?.hide();
+		this._preview?.show();
 		let proc: Gio.Subprocess;
 		try {
 			proc = Gio.Subprocess.new(
-				["gjs", "-m", `${this.path}/qr-helper.js`],
+				["gjs", "-m", `${this.path}/helper.js`],
 				Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
 			);
 		} catch {
@@ -218,6 +227,13 @@ export default class WifiQrScanExtension extends Extension {
 				// helper exited (timeout or camera error)
 				this._stop();
 				this._item?.menu.close();
+				return;
+			}
+			if (line.startsWith("ERR\t")) {
+				this._stop();
+				this._preview?.hide();
+				this._status?.set_text(line.slice(4));
+				this._status?.show();
 				return;
 			}
 			if (line.startsWith("QR\t")) {
