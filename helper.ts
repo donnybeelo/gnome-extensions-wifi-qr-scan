@@ -21,7 +21,7 @@ function main(): void {
 		printerr(
 			"ERR\tQR scanning needs the GStreamer zbar plugin. Install " +
 				"gstreamer1.0-plugins-bad (Debian/Ubuntu) or " +
-				"gstreamer1-plugins-bad-free (Fedora).",
+				"gstreamer1-plugins-bad-free-zbar (Fedora).",
 		);
 		System.exit(0);
 	}
