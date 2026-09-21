@@ -3,7 +3,7 @@
     "uuid": "wifi-qr-scan@donnybeelo.github.com",
     "name": "Wi-Fi QR Scan",
     "description": "Adds a Scan QR Code item to the Wi-Fi quick settings menu. Scans a Wi-Fi QR code with the webcam and connects via NetworkManager. Requires the GStreamer zbar plugin (Fedora: gstreamer1-plugins-bad-free-zbar, Debian/Ubuntu: gstreamer1.0-plugins-bad).",
-    "shell-version": [ "45", "46", "47", "48", "49", "50" ],
+    "shell-version": ["46", "47", "48", "49", "50", "51"],
     "version": 1,
     "url": "https://github.com/donnybeelo/gnome-extensions-wifi-qr-scan"
 }
